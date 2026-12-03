@@ -5,6 +5,7 @@ import { Providers } from "./providers"
 import { SiteHeader } from "@/components/site-header"
 import { cn } from "@/lib/utils"; 
 import { ThemeProvider } from "@/components/theme-provider"
+import { ChatWidget } from "@/components/chat-widget"
 
 export const metadata: Metadata = {
   title: "Software Engineer Portfolio",
@@ -31,6 +32,7 @@ export default function RootLayout({
             "px-4 py-8 sm:px-6 lg:px-8")}>
               {children}
             </main>
+            <ChatWidget />
           </Providers>
         </ThemeProvider>
       </body>
