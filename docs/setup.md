@@ -1,4 +1,6 @@
-# Portfolio Frontend Setup (WSL + Bun + Next.js + Security)
+<!-- docs/setup.md -->
+
+# Portfolio Setup (WSL + Bun + Next.js + Security)
 
 ## 1. Install Bun
 
@@ -73,9 +75,7 @@ semgrep --config p/owasp-top-ten --config p/javascript --config p/typescript .
 bun run lint:security   # already configured in package.json
 ```
 
-> Create a Semgrep account when wiring this into GitHub Actions.
-
----
+> Optional: `semgrep login` adds Pro rules and dependency scanning. The free OSS scan needs no account.
 
 ### 4.2 Gitleaks (WSL install)
 
@@ -106,6 +106,7 @@ sudo mv gitleaks /usr/local/bin/
 # 6) Sanity check – confirm install worked
 gitleaks version
 ```
+
 ### 4.3 Trivy (WSL install – filesystem and container vulnerability scanning)
 
 Trivy is installed via `snap` inside WSL.
@@ -135,40 +136,50 @@ bun run scan:vulns:all        # all severities
 bun run lint:security
 ```
 
+> The Trivy scripts skip `chatbot-backend/.venv`, `node_modules` and `.next` and run vulnerability scanning only (Gitleaks covers secrets).
+
 ---
 
-## Frontend Stack Libraries (UI, Animations, Data Fetching)
+## 5. Frontend Stack Libraries (UI, Animations, Data Fetching)
 
 Run these inside the project directory (WSL):
 
-### UI / shadcn dependencies
-bun add tailwind-merge class-variance-authority @radix-ui/react-slot
+```bash
+# UI / shadcn dependencies
+bun add tailwind-merge class-variance-authority clsx radix-ui
 
-### shadcn CLI (current version; replaces older shadcn-ui CLI)
+# shadcn CLI (current version; replaces older shadcn-ui CLI)
 bun add -d shadcn
 
-### Icons
-bun add lucide-react @heroicons/react
+# Icons
+bun add lucide-react react-icons
 
-### Animations
+# Animations
 bun add framer-motion
 
-### TanStack Query + Devtools
-bun add @tanstack/react-query @tanstack/react-query-devtools
+# Theming
+bun add next-themes
+
+# Carousel
+bun add embla-carousel-react embla-carousel-autoplay
+
+# Data fetching
+bun add @tanstack/react-query
 ```
 
-```
 ---
 
-## 6. Initialize shadcn UI and Add Base Component
+## 6. Initialize shadcn UI and Add Base Components
 
 ```bash
 # Initialize shadcn (configures it for this Next.js project)
 bunx shadcn@latest init
 
-# Add a base Button component (smoke test + future reuse)
-bunx shadcn@latest add button
+# Add base components used by the site (Button, dropdown-menu, carousel)
+bunx shadcn@latest add button dropdown-menu carousel
 ```
+
+---
 
 ## 7. GitHub Security & Advanced Security Configuration
 
@@ -196,8 +207,8 @@ For the `portfolio-website` (or `portfolio-frontend`) repository, enable:
 - **Grouped security updates:** `On`  
   - Groups multiple security updates into a single PR per ecosystem/directory.
 
-- **Dependabot version updates:** `Off` (initially)  
-  - Optional: enable later if you want routine version bumps in addition to security fixes.
+- **Dependabot version updates:** `On` (monthly, configured in `.github/dependabot.yml`)  
+  - Routine version bumps for the frontend (`/`), the chatbot backend (`/chatbot-backend`), and GitHub Actions.
 
 - **Code scanning (CodeQL analysis):** `On` (default setup)  
   - Enables static analysis for common vulnerabilities and coding errors in the repo.
@@ -209,12 +220,12 @@ For the `portfolio-website` (or `portfolio-frontend`) repository, enable:
 - **Push protection (Secret Protection):** `On`  
   - Blocks pushes that contain supported secrets (API keys, tokens, etc.).
 
----
-
 ### 7.2 Notes
 
 - These settings are configured via the **GitHub web UI**, not via CLI:
   - Navigate to: `Repository → Settings → Code security and analysis`.
+
+---
 
 ## 8. GitHub Branch Protection / Ruleset for `main`
 
@@ -293,6 +304,8 @@ With this ruleset:
 
 This keeps `main` protected while still allowing fast solo development via branches and self-merged PRs.
 
+---
+
 ## 9. CI Workflow Verification (GitHub Actions)
 
 After pushing a branch with `.github/workflows/ci.yml`:
@@ -300,28 +313,30 @@ After pushing a branch with `.github/workflows/ci.yml`:
 ```bash
 # List workflows for this repo (from local clone)
 gh workflow list
-
 ```
+
 ---
 
-## 10. Future Automation (Copasetic, Docker Scout, etc.)
+## 10. Future Automation (Docker Scout, automated fixes)
 
-- Goal: integrate tools like **Copasetic** to automatically generate and apply fixes for vulnerabilities found by:
+- Goal: automatically surface and fix vulnerabilities found by:
   - Trivy (container / image scans)
   - Docker Scout (image / supply chain analysis)
 
 Planned steps (later phase):
 
-1. Extend CI to build container images for the portfolio frontend and/or backend.
+1. Extend CI to build container images for the portfolio frontend and/or chatbot backend.
 2. Run Trivy and Docker Scout against those images in CI.
-3. Evaluate Copasetic (or similar tools) to:
-   - Parse Trivy / Docker Scout reports.
-   - Propose or apply fixes via automated pull requests.
-4. Add a separate GitHub Actions workflow (e.g., `security-fix.yml`) dedicated to running Copasetic.
+3. Evaluate a tool (TBD) that turns scan reports into automated fix PRs.
+4. If adopted, add a separate GitHub Actions workflow (e.g., `security-fix.yml`) for it.
 
-# General pattern for creating a PR from a feature branch
-# - Replace <branch-name>, <Title>, and <Body> as needed.
+---
 
+## 11. PR Workflow
+
+General pattern for creating a PR from a feature branch. Replace `<branch-name>`, `<Title>`, and `<Body>` as needed.
+
+```bash
 gh pr create \
   --base main \
   --head <branch-name> \
@@ -333,3 +348,14 @@ gh pr checks <branch-name> --watch
 
 # Merge the PR for the specified branch using squash and delete the branch afterward
 gh pr merge <branch-name> --squash --delete-branch
+```
+
+---
+
+## 12. Chatbot Backend
+
+The AI assistant backend lives in `chatbot-backend/` (FastAPI + LangChain + Chroma + Ollama). Setup, run and environment variable details are in [`chatbot-backend/README.md`](../chatbot-backend/README.md).
+
+The frontend widget reads `NEXT_PUBLIC_CHATBOT_URL` from `.env.local` (copy the root `.env.example`).
+
+Gitleaks config: `.gitleaks.toml` extends the default rules and allowlists the `generic-api-key` false positive in `chatbot-backend/app/main.py` (the FastAPI `title`/`docs_url` settings).
