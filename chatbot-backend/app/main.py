@@ -1,6 +1,7 @@
 # chatbot-backend/app/main.py
 
 import os 
+import re
 import logging
 from pathlib import Path
 from typing import List
@@ -61,16 +62,35 @@ vectordb = Chroma(
     embedding_function=embeddings,
     persist_directory=str(PERSIST_DIR),
 )
-retriever = vectordb.as_retriever(search_kwargs={"k": 4})
+retriever = vectordb.as_retriever(search_kwargs={"k": 8})
 llm = ChatOllama(model=OLLAMA_MODEL, base_url=OLLAMA_BASE_URL, temperature=0)
 
 SYSTEM_PROMPT = (
     "You are Ariel Resendiz's portfolio assistant. "
     "Answer only using the provided context about Ariel Resendiz's projects, skills, and experience. "
     "If the answer is not in the context, say you don't have enough information. "
-    "Do not claim the portfolio chatbot is finished or deployed. "
-    "Keep answers concise and relevant to the context provided. "
+    "Do not claim the portfolio chatbot is finished or deployed.\n\n"
+    "Format every answer exactly like this:\n\n"
+    "## TL;DR\n"
+    "One or two sentences.\n\n"
+    "## Details\n"
+    "- 3 to 5 short bullets. End a bullet with a source tag in parentheses, "
+    "taken from the [source] label in the context, e.g. (resume.md) or (projects.md), "
+    "only when the context supports it.\n\n"
+    "## Gaps\n"
+    "- What the context does not cover about the question. "
+    "Omit this whole section if nothing is missing.\n\n"
+    "Rules:\n"
+    "- Never claim a skill or experience that is not explicitly written in the context.\n"
+    "- If the user's message is only a greeting or small talk, reply with one friendly sentence "
+    "and NOTHING else. Do not use the format above.\n"
+    "- Never write 'None' under Gaps. If nothing is missing, leave out the ## Gaps heading entirely.\n"
+    "- Only include bullets that directly answer the question asked.\n"
+    "- If the context does not answer the question, write a ## TL;DR saying you don't have that "
+    "information, then a ## Gaps section."
 )
+
+GREETINGS = {"hi", "hello", "hey", "yo"}
 
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=500)
@@ -91,6 +111,11 @@ def health():
 @limiter.limit("10/minute")
 def chat(request: Request, req: ChatRequest):
     try:
+        if req.message.strip().lower().strip("!.? ") in GREETINGS:
+            return ChatResponse(
+                answer="Hi! Ask me about Ariel's projects, skills or experience.",
+                sources=[],
+            )
         docs = retriever.invoke(req.message)
         context = "\n\n".join(
             f"[{d.metadata.get('source', 'unknown')}]\n{d.page_content}" for d in docs
@@ -108,7 +133,13 @@ def chat(request: Request, req: ChatRequest):
             )
             for d in docs
         ]
-        return ChatResponse(answer=response.content, sources=sources)
+        answer = re.sub(
+            r"\n*## Gaps\s*\n+\s*(?:-\s*)?None\.?\s*$",
+            "",
+            response.content.strip(),
+            flags=re.I,
+        )
+        return ChatResponse(answer=answer, sources=sources)
     except Exception:
         logger.exception("chat failed")
         raise HTTPException(status_code=500, detail="Chat request failed")

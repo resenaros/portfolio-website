@@ -6,7 +6,6 @@ from typing import List
 
 from dotenv import load_dotenv
 from langchain_chroma import Chroma
-from langchain_community.document_loaders import TextLoader
 from langchain_core.documents import Document
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -20,13 +19,13 @@ COLLECTION = os.getenv("CHATBOT_COLLECTION", "portfolio_knowledge")
 EMBED_MODEL = os.getenv("EMBED_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 
 def load_docs() -> List[Document]:
-    docs: List[Document] = []
-    for path in DATA_DIR.glob("*.md"):
-        loaded = TextLoader(str(path), encoding="utf-8").load()
-        for d in loaded:
-            d.metadata["source"] = path.name
-        docs.extend(loaded)
-    return docs
+    return [
+        Document(
+            page_content=path.read_text(encoding="utf-8"),
+            metadata={"source": path.name},
+        )
+        for path in sorted(DATA_DIR.glob("*.md"))
+    ]
 
 def main() -> None:
     docs = load_docs()

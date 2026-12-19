@@ -3,6 +3,7 @@
 "use client"
 
 import React, { useState, useRef, useEffect } from "react"
+import ReactMarkdown from "react-markdown"
 
 type Source = { source: string; snippet: string }
 type Message = { role: "user" | "assistant"; text: string; sources?: Source[]}
@@ -86,7 +87,25 @@ export function ChatWidget() {
                                                 : "bg-muted")
                                         }
                                     >
-                                        {m.text}
+                                        {m.role === "user" ? (
+                                            m.text
+                                        ) : (
+                                            <ReactMarkdown
+                                                components={{
+                                                    h2: ({ children }) => (
+                                                        <h2 className="mt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground first:mt-0">
+                                                            {children}
+                                                        </h2>
+                                                    ),
+                                                    p: ({ children }) => <p className="mt-1">{children}</p>,
+                                                    ul: ({ children }) => (
+                                                        <ul className="mt-1 list-disc space-y-1 pl-4">{children}</ul>
+                                                    ),
+                                                }}
+                                            >
+                                                {m.text}
+                                            </ReactMarkdown>
+                                        )}
                                     </div>
                             </div>
                         ))}
