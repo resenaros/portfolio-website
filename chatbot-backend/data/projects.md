@@ -1,14 +1,17 @@
 # Projects
 
+## Projects Overview
+Ariel's projects: Portfolio Website and AI Assistant, Secure Bank AI, Patristics RAG Agent, Mechanic Shop API, Advanced E-Commerce App, Task Manager App.
+
 ## Portfolio Website and AI Assistant — In Progress
 Type: Personal project
-Status: Frontend built; backend and AI chatbot integration in progress
+Status: Frontend and local chatbot built; deployment in progress
 Technologies: Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, Framer Motion, FastAPI, LangChain, Chroma, Ollama, GitHub Actions
 
 - Built the portfolio frontend with Next.js, including project showcases and animated carousels.
-- Currently integrating a backend and an AI assistant that will answer questions about Ariel's projects and experience.
-- The planned chatbot uses FastAPI, LangChain, Chroma, and Ollama for local model inference and retrieval-augmented generation (RAG).
-- The chatbot knowledge base and backend are still being developed; do not describe them as completed or deployed.
+- Integrating the chatbot into the site as a floating widget that answers questions about Ariel's projects, skills and experience.
+- The chatbot uses FastAPI, LangChain, Chroma, and Ollama for local model inference and retrieval-augmented generation (RAG).
+- The chatbot backend (FastAPI, Chroma, Ollama) runs locally, and deployment is planned.
 
 ## Secure Bank AI — Digital Finance Tracker
 Type: Tech Residency project | 2026

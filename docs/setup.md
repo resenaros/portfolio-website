@@ -358,4 +358,22 @@ The AI assistant backend lives in `chatbot-backend/` (FastAPI + LangChain + Chro
 
 The frontend widget reads `NEXT_PUBLIC_CHATBOT_URL` from `.env.local` (copy the root `.env.example`).
 
+### 12.1 Run the chatbot locally
+
+```bash
+# Terminal 1: Ollama (skip if already running)
+ollama serve
+ollama pull llama3.2:3b   # first time only
+
+# Terminal 2: backend
+cd chatbot-backend
+uv run python scripts/ingest.py   # only if data/*.md changed or chroma_db is missing
+uv run uvicorn app.main:app --reload --port 8000
+
+# Terminal 3: frontend (repo root)
+bun dev
+```
+
+Check the backend with `curl http://localhost:8000/health`, then open `http://localhost:3000` and click the chat button.
+
 Gitleaks config: `.gitleaks.toml` extends the default rules and allowlists the `generic-api-key` false positive in `chatbot-backend/app/main.py` (the FastAPI `title`/`docs_url` settings).
